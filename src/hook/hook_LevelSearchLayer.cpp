@@ -35,7 +35,7 @@ class $modify(MyLevelSearchLayer, LevelSearchLayer) {
 	}
 
 	void onClick(CCObject *) {
-		CCDirector::get()->pushScene(
+		CCDirector::sharedDirector()->pushScene(
 			CCTransitionFade::create(0.5f, ImpossibleListLayer::scene()));
 	}
 };

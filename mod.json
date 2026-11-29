@@ -12,7 +12,8 @@
 	"developer": "reels",
 	"description": "",
 	"dependencies": {
-		"geode.node-ids": ">=v1.23.3"
+		"geode.node-ids": ">=v1.23.3",
+		"raydeeux.pages_api": ">=1.4.17"
 	},
 	"resources": {
 		"sprites": [

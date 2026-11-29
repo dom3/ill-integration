@@ -20,8 +20,6 @@ class ImpossibleAPI {
 	ImpossibleAPI();
 	~ImpossibleAPI();
 
-	std::vector<ImpossibleLevel> m_cachedLevels;
-
 	arc::Future<web::WebResponse> get(std::string endpoint);
 	arc::Future<Result<std::vector<ImpossibleLevel>>> getLevels();
 
@@ -29,6 +27,8 @@ class ImpossibleAPI {
 	static ImpossibleAPI &get();
 	ImpossibleAPI(ImpossibleAPI const &) = delete;
 	void operator=(ImpossibleAPI const &) = delete;
+
+	std::vector<ImpossibleLevel> m_cachedLevels;
 
 	arc::Future<> refreshCache();
 };

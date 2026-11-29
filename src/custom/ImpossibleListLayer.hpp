@@ -1,9 +1,11 @@
 #pragma once
 
-#include <Geode/binding/LevelManagerDelegate.hpp>
-#include <Geode/binding/SetIDPopupDelegate.hpp>
+#include <Geode/Geode.hpp>
+
 #include <Geode/ui/TextInput.hpp>
 #include <Geode/utils/web.hpp>
+
+#include <raydeeux.pages_api/PageMenu.h>
 
 using namespace geode::prelude;
 
@@ -14,14 +16,23 @@ class ImpossibleListLayer : public CCLayer, LevelManagerDelegate {
 	static CCScene *scene();
 
 	void page(int);
-	void keyDown(enumKeyCodes, double) override;
 	void keyBackClicked() override;
 
 	~ImpossibleListLayer() override;
 
   private:
+	GJListLayer *m_list = nullptr;
+	bool m_attemptedAutoCache = false;
+
 	bool init() override;
 
 	void addBackground();
 	void addCorners();
+	void addPageMenu();
+	void addList();
+	void addBack();
+
+	void load();
+
+	void onBack(CCObject *);
 };
