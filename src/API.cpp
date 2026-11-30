@@ -30,7 +30,17 @@ arc::Future<Result<std::vector<ImpossibleLevel>>> ImpossibleAPI::getLevels() {
 
 	std::vector<ImpossibleLevel> levels;
 	for (auto level : json.unwrap()) {
-		auto levelId = level["name"].asString();
+		auto visible = level["visible"].asBool();
+
+		if (visible.isErr()) {
+			log::warn("skipping level because {}", visible.unwrapErr());
+			continue;
+		}
+
+		if (!visible.unwrap())
+			continue;
+
+		auto levelId = level["levelId"].asString();
 
 		if (levelId.isErr()) {
 			log::warn("skipping level {} because {}",

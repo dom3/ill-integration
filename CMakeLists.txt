@@ -19,5 +19,9 @@ endif()
 
 add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 
+CPMAddPackage("gh:camila314/uibuilder#39c6680cd3bf588f5268ab6177506b22a3689d78")
+
+target_link_libraries(${PROJECT_NAME} UIBuilder)
+
 # Set up dependencies, resources, and link Geode.
 setup_geode_mod(${PROJECT_NAME})

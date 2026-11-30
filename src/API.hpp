@@ -28,6 +28,8 @@ class ImpossibleAPI {
 	ImpossibleAPI(ImpossibleAPI const &) = delete;
 	void operator=(ImpossibleAPI const &) = delete;
 
+	bool m_attemptingToCache = false;
+
 	std::vector<ImpossibleLevel> m_cachedLevels;
 
 	arc::Future<> refreshCache();

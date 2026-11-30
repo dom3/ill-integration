@@ -1,8 +1,13 @@
 #include "ImpossibleListLayer.hpp"
-#include "../API.hpp"
-#include "raydeeux.pages_api/PagesAPI.h"
+#include "Geode/ui/SimpleAxisLayout.hpp"
+
+#include <Geode/binding/CCMenuItemSpriteExtra.hpp>
+#include <Geode/binding/LoadingCircle.hpp>
+#include <UIBuilder.hpp>
 
 using namespace geode::prelude;
+
+#define LEVELS_PER_PAGE 10
 
 ImpossibleListLayer *ImpossibleListLayer::create() {
 	auto ret = new ImpossibleListLayer();
@@ -10,7 +15,7 @@ ImpossibleListLayer *ImpossibleListLayer::create() {
 		ret->autorelease();
 		return ret;
 	}
-	delete ret;
+	CC_SAFE_DELETE(ret);
 	return nullptr;
 }
 
@@ -23,7 +28,7 @@ CCScene *ImpossibleListLayer::scene() {
 
 void ImpossibleListLayer::page(int) {}
 
-void ImpossibleListLayer::keyBackClicked() { onBack(this); }
+void ImpossibleListLayer::keyBackClicked() { onBack(nullptr); }
 
 ImpossibleListLayer::~ImpossibleListLayer() {
 	auto glm = GameLevelManager::get();
@@ -36,35 +41,47 @@ bool ImpossibleListLayer::init() {
 		return false;
 
 	this->setID("ImpossibleListLayer"_spr);
+	this->setContentSize(CCDirector::sharedDirector()->getWinSize());
+	this->setAnchorPoint({0, 0});
+	this->setLayout(AnchorLayout::create());
 
 	addBackground();
 	addCorners();
-	addPageMenu();
+	// addPageMenu();
 	addList();
 	addBack();
+	addRefresh();
 
 	setKeypadEnabled(true);
 	setKeyboardEnabled(true);
 
+	m_loadingCircle = LoadingCircle::create();
+	Build<LoadingCircle>(m_loadingCircle)
+		.setAnchorOpts(Anchor::BottomLeft)
+		.zOrder(2);
+	m_loadingCircle->setParentLayer(this);
+	m_loadingCircle->setID("loading"_spr);
+	m_loadingCircle->show();
+
 	return true;
+}
+
+void ImpossibleListLayer::onEnterTransitionDidFinish() {
+	CCLayer::onEnterTransitionDidFinish();
+	this->load();
 }
 
 void ImpossibleListLayer::addBackground() {
 	auto winSize = CCDirector::sharedDirector()->getWinSize();
 
 	auto bg = CCSprite::create("GJ_gradientBG.png");
-	bg->setAnchorPoint({0, 0});
-	bg->setPosition({-5, -5});
-
-	bg->setScaleX((winSize.width + 10.0f) / bg->getTextureRect().size.width);
-	bg->setScaleY((winSize.height + 10.0f) / bg->getTextureRect().size.height);
-
-	bg->setZOrder(-2);
-	bg->setTag(-1);
-	bg->setColor({0, 102, 255});
-	bg->setID("background");
-
-	addChild(bg);
+	Build(bg)
+		.scaleToMatch(this->getContentSize())
+		.color(15, 128, 129)
+		.setAnchorOpts(Anchor::Center)
+		.zOrder(-2)
+		.id("background"_spr)
+		.parent(this);
 }
 
 void ImpossibleListLayer::addCorners() {
@@ -72,33 +89,20 @@ void ImpossibleListLayer::addCorners() {
 
 	auto bottomLeftCorner =
 		CCSprite::createWithSpriteFrameName("gauntletCorner_001.png");
-	bottomLeftCorner->setPosition({-1.0f, -1.0f});
-	bottomLeftCorner->setAnchorPoint({0.0f, 0.0f});
-	bottomLeftCorner->setID("left-corner");
-	addChild(bottomLeftCorner);
+	Build(bottomLeftCorner)
+		.setAnchorOpts(Anchor::BottomLeft)
+		.move(-1, -1)
+		.id("left-corner"_spr)
+		.parent(this);
 
 	auto bottomRightCorner =
 		CCSprite::createWithSpriteFrameName("gauntletCorner_001.png");
-	bottomRightCorner->setPosition({winSize.width + 1.0f, -1.0f});
-	bottomRightCorner->setAnchorPoint({1.0f, 0.0f});
-	bottomRightCorner->setFlipX(true);
-	bottomRightCorner->setID("right-corner");
-	addChild(bottomRightCorner);
-}
-
-void ImpossibleListLayer::addPageMenu() {
-	auto winSize = CCDirector::sharedDirector()->getWinSize();
-
-	auto menu = CCMenu::create();
-	menu->setAnchorPoint({0, 0});
-	menu->setContentSize(winSize);
-	menu->setPosition(0, 0);
-
-	auto pageMenu = static_cast<PageMenu *>(menu);
-
-	pageMenu->setPaged(9, PageOrientation::HORIZONTAL, 422);
-
-	// addChild(pageMenu);
+	Build(bottomRightCorner)
+		.setAnchorOpts(Anchor::BottomRight)
+		.flipX(true)
+		.move(winSize.width + 1.0f, -1.0f)
+		.id("right-corner"_spr)
+		.parent(this);
 }
 
 void ImpossibleListLayer::addList() {
@@ -106,23 +110,46 @@ void ImpossibleListLayer::addList() {
 
 	m_list = GJListLayer::create(nullptr, "Impossible Levels List",
 								 {0, 0, 0, 180}, 356, 220, 0);
-	m_list->setPosition(winSize / 2.0f - m_list->getContentSize() / 2.0f);
-	m_list->setID("list"_spr);
-	addChild(m_list, 2);
+	Build(m_list)
+		.move(winSize / 2.0f - m_list->getContentSize() / 2.0f)
+		.zOrder(2)
+		.id("list"_spr)
+		.parent(this);
 }
 
 void ImpossibleListLayer::addBack() {
 	auto winSize = CCDirector::sharedDirector()->getWinSize();
 
-	auto backBtn = CCMenuItemSpriteExtra::create(
-		CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png"), this,
-		menu_selector(ImpossibleListLayer::onBack));
-	backBtn->setPosition({25.0f, winSize.height - 25.0f});
-	backBtn->setID("back-button");
-	this->addChild(backBtn);
+	auto topLeftMenu = CCMenu::create();
+	Build(topLeftMenu)
+		.layout(SimpleColumnLayout::create())
+		.parent(this)
+		.setAnchorOpts(Anchor::TopLeft, {24, -23})
+		.child(Build<CCMenuItemSpriteExtra>::create(
+				   CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png"),
+				   this, menu_selector(ImpossibleListLayer::onBack))
+				   .id("back-button"_spr))
+		.updateLayout();
+}
+
+void ImpossibleListLayer::addRefresh() {
+	auto winSize = CCDirector::sharedDirector()->getWinSize();
+
+	m_refreshBtn = CCMenuItemSpriteExtra::create(
+		CCSprite::createWithSpriteFrameName("GJ_updateBtn_001.png"), this,
+		menu_selector(ImpossibleListLayer::onRefresh));
+
+	auto bottomRightMenu = CCMenu::create();
+	Build(bottomRightMenu)
+		.layout(SimpleColumnLayout::create())
+		.parent(this)
+		.setAnchorOpts(Anchor::BottomRight, {-26.75f, 26.75f})
+		.child(Build(m_refreshBtn).id("refresh-button"_spr))
+		.updateLayout();
 }
 
 void ImpossibleListLayer::load() {
+	setLoading(true);
 	auto &api = ImpossibleAPI::get();
 
 	if (api.m_cachedLevels.empty()) {
@@ -134,12 +161,73 @@ void ImpossibleListLayer::load() {
 			});
 			return;
 		} else {
-			// TODO: display error
+			geode::createQuickPopup("Failed to cache levels.",
+									"Maybe ILL is down? Try again later.",
+									"OK");
+			return;
 		}
 		return;
+	} else {
+		m_attemptedAutoCache = false;
+	}
+
+	auto glm = GameLevelManager::get();
+	glm->m_levelManagerDelegate = this;
+
+	if (auto storedLevels = glm->getStoredOnlineLevels(
+			this->createSearchObject(api.m_cachedLevels)->getKey())) {
+		loadLevelsFinished(storedLevels, "", 0);
+	} else {
+		glm->getOnlineLevels(this->createSearchObject(api.m_cachedLevels));
 	}
 }
 
-void ImpossibleListLayer::onBack(CCObject *) {
-	CCDirector::get()->popSceneWithTransition(0.5f, kPopTransitionFade);
+GJSearchObject *
+ImpossibleListLayer::createSearchObject(std::vector<ImpossibleLevel> levels) {
+	std::span<ImpossibleLevel> levelsInPage = std::span(levels).subspan(
+		m_page * LEVELS_PER_PAGE, (m_page + 1) * LEVELS_PER_PAGE);
+
+	auto searchObject = GJSearchObject::create(SearchType::Type19);
+	std::string searchQuery;
+	for (auto &level : levelsInPage) {
+		searchQuery.append(level.levelId);
+		if (level.levelId != levelsInPage.back().levelId) {
+			searchQuery.append(",");
+		}
+	}
+	searchObject->m_searchQuery = searchQuery;
+	return searchObject;
+}
+
+void ImpossibleListLayer::setLoading(bool isLoading) {
+	m_loadingCircle->setVisible(isLoading);
+	if (m_list && m_list->m_listView)
+		m_list->m_listView->setVisible(!isLoading);
+	m_refreshBtn->setVisible(!isLoading);
+}
+
+void ImpossibleListLayer::onBack(CCObject *) { CCDirector::get()->popScene(); }
+
+void ImpossibleListLayer::onRefresh(CCObject *) {
+	ImpossibleAPI::get().m_cachedLevels.clear();
+	load();
+}
+
+void ImpossibleListLayer::loadLevelsFinished(cocos2d::CCArray *levels,
+											 const char *key, int type) {
+	if (auto listView = m_list->m_listView) {
+		listView->removeFromParentAndCleanup(true);
+	}
+	setLoading(false);
+	auto listView =
+		CustomListView::create(levels, BoomListType::Level, 220, 356);
+	m_list->addChild(listView, 6, 9);
+	m_list->m_listView = listView;
+}
+
+void ImpossibleListLayer::loadLevelsFailed(const char *key, int type) {
+	setLoading(false);
+	auto popup = geode::createQuickPopup(
+		"Failed to load levels.", "Try refreshing the page or try again later.",
+		"OK");
 }
