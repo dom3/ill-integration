@@ -10,6 +10,7 @@
 #include <raydeeux.pages_api/PageMenu.h>
 
 #include "../API.hpp"
+#include "Geode/cocos/cocoa/CCArray.h"
 
 using namespace geode::prelude;
 
@@ -33,6 +34,8 @@ class ImpossibleListLayer : public CCLayer, LevelManagerDelegate {
 	CCMenuItemSpriteExtra *m_refreshBtn;
 	CCMenuItemSpriteExtra *m_leftBtn;
 	CCMenuItemSpriteExtra *m_rightBtn;
+
+	std::vector<ImpossibleLevel> m_loadedLevels;
 
 	bool init() override;
 	void onEnterTransitionDidFinish() override;

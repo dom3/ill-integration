@@ -48,7 +48,21 @@ arc::Future<Result<std::vector<ImpossibleLevel>>> ImpossibleAPI::getLevels() {
 			continue;
 		}
 
-		levels.push_back(ImpossibleLevel{levelId.unwrap()});
+		bool unavailable = false;
+
+		if (levelId.unwrap().starts_with("https://")) {
+			unavailable = true;
+		}
+
+		auto rank = level["rank"].asInt();
+
+		if (rank.isErr()) {
+			log::warn("skipping level because {}", rank.unwrapErr());
+			continue;
+		}
+
+		levels.push_back(
+			ImpossibleLevel{levelId.unwrap(), unavailable, rank.unwrap()});
 	}
 
 	co_return Ok(levels);

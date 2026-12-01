@@ -4,6 +4,7 @@
 #include "Geode/ui/SimpleAxisLayout.hpp"
 
 #include <Geode/binding/CCMenuItemSpriteExtra.hpp>
+#include <Geode/binding/GJGameLevel.hpp>
 #include <Geode/binding/LoadingCircle.hpp>
 #include <UIBuilder.hpp>
 #include <algorithm>
@@ -241,6 +242,8 @@ void ImpossibleListLayer::load() {
 
 GJSearchObject *
 ImpossibleListLayer::createSearchObject(std::vector<ImpossibleLevel> levels) {
+	m_loadedLevels.clear();
+
 	const size_t offset = m_page * LEVELS_PER_PAGE;
 
 	if (offset >= levels.size())
@@ -255,7 +258,16 @@ ImpossibleListLayer::createSearchObject(std::vector<ImpossibleLevel> levels) {
 	std::string searchQuery;
 	for (auto &level : levelsInPage) {
 		log::info("finding level: {}", level.levelId);
+
+		// TODO: show unavailable levels as like a "download" button or
+		// something (maybe auto-download in the future but lwk too much work)
+		if (level.unavailable) {
+			log::warn("{} unavailable", level.levelId);
+			continue;
+		}
+
 		searchQuery.append(level.levelId);
+		m_loadedLevels.push_back(level);
 		if (level.levelId != levelsInPage.back().levelId) {
 			searchQuery.append(",");
 		}
@@ -288,6 +300,21 @@ void ImpossibleListLayer::onNextPage(CCObject *) { setPage(m_page + 1); }
 
 void ImpossibleListLayer::loadLevelsFinished(cocos2d::CCArray *levels,
 											 const char *key, int type) {
+	ImpossibleAPI::get().m_loadedLevels.clear();
+
+	// First for-i loop in YEARS
+	// ..and it's ASS!!
+	for (int i = 0; i < levels->count(); i++) {
+		auto gjLevel = static_cast<GJGameLevel *>(levels->objectAtIndex(i));
+		for (auto level : m_loadedLevels) {
+			std::string level_id = std::to_string(gjLevel->m_levelID.value());
+			if (level.levelId != level_id)
+				continue;
+			ImpossibleAPI::get().m_loadedLevels.emplace(level_id, level);
+			continue;
+		}
+	}
+
 	if (auto listView = m_list->m_listView) {
 		listView->removeMeAndCleanup();
 	}

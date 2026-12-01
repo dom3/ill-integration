@@ -12,6 +12,8 @@ using namespace geode::prelude;
 struct ImpossibleLevel {
 	// std::string name;
 	std::string levelId;
+	bool unavailable = false;
+	intmax_t rank;
 };
 
 // https://stackoverflow.com/questions/1008019/how-do-you-implement-the-singleton-design-pattern
@@ -31,6 +33,7 @@ class ImpossibleAPI {
 	bool m_attemptingToCache = false;
 
 	std::vector<ImpossibleLevel> m_cachedLevels;
+	std::map<std::string, ImpossibleLevel> m_loadedLevels;
 
 	arc::Future<> refreshCache();
 };
