@@ -35,6 +35,7 @@ class $modify(MyLevelSearchLayer, LevelSearchLayer) {
 	}
 
 	void onClick(CCObject *) {
+		Mod::get()->setSavedValue<int>("last_page", 0);
 		CCDirector::get()->pushScene(
 			CCTransitionFade::create(0.5f, ImpossibleListLayer::scene()));
 	}

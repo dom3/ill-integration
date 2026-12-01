@@ -19,7 +19,7 @@ class ImpossibleListLayer : public CCLayer, LevelManagerDelegate {
 	static ImpossibleListLayer *create();
 	static CCScene *scene();
 
-	void page(int);
+	void setPage(int newPage);
 	void keyBackClicked() override;
 
 	~ImpossibleListLayer() override;
@@ -28,8 +28,11 @@ class ImpossibleListLayer : public CCLayer, LevelManagerDelegate {
 	GJListLayer *m_list = nullptr;
 	bool m_attemptedAutoCache = false;
 	int m_page = 0;
+
 	LoadingCircle *m_loadingCircle;
 	CCMenuItemSpriteExtra *m_refreshBtn;
+	CCMenuItemSpriteExtra *m_leftBtn;
+	CCMenuItemSpriteExtra *m_rightBtn;
 
 	bool init() override;
 	void onEnterTransitionDidFinish() override;
@@ -40,6 +43,7 @@ class ImpossibleListLayer : public CCLayer, LevelManagerDelegate {
 	void addList();
 	void addBack();
 	void addRefresh();
+	void addPageShi();
 
 	void load();
 	GJSearchObject *createSearchObject(std::vector<ImpossibleLevel> levels);
@@ -48,6 +52,9 @@ class ImpossibleListLayer : public CCLayer, LevelManagerDelegate {
 
 	void onBack(CCObject *);
 	void onRefresh(CCObject *);
+	void onPrevPage(CCObject *);
+	void onNextPage(CCObject *);
+
 	void loadLevelsFinished(cocos2d::CCArray *levels, const char *key,
 							int type) override;
 	void loadLevelsFailed(const char *key, int type) override;

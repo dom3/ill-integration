@@ -1,9 +1,12 @@
 #include "ImpossibleListLayer.hpp"
+#include "Geode/cocos/cocoa/CCObject.h"
+#include "Geode/cocos/platform/CCPlatformMacros.h"
 #include "Geode/ui/SimpleAxisLayout.hpp"
 
 #include <Geode/binding/CCMenuItemSpriteExtra.hpp>
 #include <Geode/binding/LoadingCircle.hpp>
 #include <UIBuilder.hpp>
+#include <algorithm>
 
 using namespace geode::prelude;
 
@@ -26,7 +29,10 @@ CCScene *ImpossibleListLayer::scene() {
 	return ret;
 }
 
-void ImpossibleListLayer::page(int) {}
+void ImpossibleListLayer::setPage(int newPage) {
+	m_page = std::max(0, newPage);
+	load();
+}
 
 void ImpossibleListLayer::keyBackClicked() { onBack(nullptr); }
 
@@ -51,6 +57,7 @@ bool ImpossibleListLayer::init() {
 	addList();
 	addBack();
 	addRefresh();
+	addPageShi();
 
 	setKeypadEnabled(true);
 	setKeyboardEnabled(true);
@@ -63,12 +70,14 @@ bool ImpossibleListLayer::init() {
 	m_loadingCircle->setID("loading"_spr);
 	m_loadingCircle->show();
 
+	this->updateLayout();
+
 	return true;
 }
 
 void ImpossibleListLayer::onEnterTransitionDidFinish() {
 	CCLayer::onEnterTransitionDidFinish();
-	this->load();
+	this->setPage(Mod::get()->getSavedValue<float>("last_page", 0));
 }
 
 void ImpossibleListLayer::addBackground() {
@@ -148,6 +157,35 @@ void ImpossibleListLayer::addRefresh() {
 		.updateLayout();
 }
 
+void ImpossibleListLayer::addPageShi() {
+	auto winSize = CCDirector::sharedDirector()->getWinSize();
+
+	auto m_pageBtnMenu = CCMenu::create();
+	Build(m_pageBtnMenu).parent(this).center().layout(AnchorLayout::create());
+
+	m_leftBtn = CCMenuItemSpriteExtra::create(
+		CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png"), this,
+		menu_selector(ImpossibleListLayer::onPrevPage));
+
+	auto rightSprite =
+		CCSprite::createWithSpriteFrameName("GJ_arrow_03_001.png");
+	rightSprite->setFlipX(true);
+
+	m_rightBtn = CCMenuItemSpriteExtra::create(
+		rightSprite, this, menu_selector(ImpossibleListLayer::onNextPage));
+
+	Build(m_leftBtn)
+		.setAnchorOpts(geode::Anchor::Left, {24, 0})
+		.id("prev-page"_spr)
+		.parent(m_pageBtnMenu);
+	Build(m_rightBtn)
+		.setAnchorOpts(geode::Anchor::Right, {-24, 0})
+		.id("next-page"_spr)
+		.parent(m_pageBtnMenu);
+
+	m_pageBtnMenu->updateLayout();
+}
+
 void ImpossibleListLayer::load() {
 	setLoading(true);
 	auto &api = ImpossibleAPI::get();
@@ -161,8 +199,8 @@ void ImpossibleListLayer::load() {
 			});
 			return;
 		} else {
-			geode::createQuickPopup("Failed to cache levels.",
-									"Maybe ILL is down? Try again later.",
+			geode::createQuickPopup("Failed to load levels from ILL.",
+									"Maybe the site is down? Try again later.",
 									"OK");
 			return;
 		}
@@ -170,6 +208,25 @@ void ImpossibleListLayer::load() {
 	} else {
 		m_attemptedAutoCache = false;
 	}
+
+	int highestPage = (api.m_cachedLevels.size() - 1) / LEVELS_PER_PAGE;
+	log::info("page {}/{}", m_page, highestPage);
+	if (m_page > highestPage)
+		m_page = highestPage;
+
+	if (m_page == highestPage) {
+		m_rightBtn->setVisible(false);
+	} else {
+		m_rightBtn->setVisible(true);
+	}
+
+	if (m_page == 0) {
+		m_leftBtn->setVisible(false);
+	} else {
+		m_leftBtn->setVisible(true);
+	}
+
+	Mod::get()->setSavedValue("last_page", m_page);
 
 	auto glm = GameLevelManager::get();
 	glm->m_levelManagerDelegate = this;
@@ -184,12 +241,20 @@ void ImpossibleListLayer::load() {
 
 GJSearchObject *
 ImpossibleListLayer::createSearchObject(std::vector<ImpossibleLevel> levels) {
-	std::span<ImpossibleLevel> levelsInPage = std::span(levels).subspan(
-		m_page * LEVELS_PER_PAGE, (m_page + 1) * LEVELS_PER_PAGE);
+	const size_t offset = m_page * LEVELS_PER_PAGE;
+
+	if (offset >= levels.size())
+		return nullptr;
+
+	const size_t count =
+		std::min(static_cast<size_t>(LEVELS_PER_PAGE), levels.size() - offset);
+
+	auto levelsInPage = std::span(levels).subspan(offset, count);
 
 	auto searchObject = GJSearchObject::create(SearchType::Type19);
 	std::string searchQuery;
 	for (auto &level : levelsInPage) {
+		log::info("finding level: {}", level.levelId);
 		searchQuery.append(level.levelId);
 		if (level.levelId != levelsInPage.back().levelId) {
 			searchQuery.append(",");
@@ -201,6 +266,10 @@ ImpossibleListLayer::createSearchObject(std::vector<ImpossibleLevel> levels) {
 
 void ImpossibleListLayer::setLoading(bool isLoading) {
 	m_loadingCircle->setVisible(isLoading);
+
+	m_leftBtn->setEnabled(!isLoading);
+	m_rightBtn->setEnabled(!isLoading);
+
 	if (m_list && m_list->m_listView)
 		m_list->m_listView->setVisible(!isLoading);
 	m_refreshBtn->setVisible(!isLoading);
@@ -213,10 +282,14 @@ void ImpossibleListLayer::onRefresh(CCObject *) {
 	load();
 }
 
+void ImpossibleListLayer::onPrevPage(CCObject *) { setPage(m_page - 1); }
+
+void ImpossibleListLayer::onNextPage(CCObject *) { setPage(m_page + 1); }
+
 void ImpossibleListLayer::loadLevelsFinished(cocos2d::CCArray *levels,
 											 const char *key, int type) {
 	if (auto listView = m_list->m_listView) {
-		listView->removeFromParentAndCleanup(true);
+		listView->removeMeAndCleanup();
 	}
 	setLoading(false);
 	auto listView =
