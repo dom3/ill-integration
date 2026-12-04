@@ -327,6 +327,7 @@ void ImpossibleListLayer::loadLevelsFinished(cocos2d::CCArray *levels,
 
 void ImpossibleListLayer::loadLevelsFailed(const char *key, int type) {
 	setLoading(false);
+	log::warn("loadLevelsfailed() {}", key);
 	auto popup = geode::createQuickPopup(
 		"Failed to load levels.", "Try refreshing the page or try again later.",
 		"OK");

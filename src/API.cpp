@@ -1,6 +1,7 @@
 #include "API.hpp"
 #include "Geode/utils/async.hpp"
 #include "Geode/utils/web.hpp"
+#include <algorithm>
 #include <matjson.hpp>
 
 using namespace geode::prelude;
@@ -14,8 +15,85 @@ arc::Future<web::WebResponse> ImpossibleAPI::get(std::string endpoint) {
 }
 
 // https://impossiblelevels.com/api/documentation#:~:text=GET-,/api/Levels,-Get%20all%20levels
+// TODO: consult real professionals on whether or not I should not use
+// /Levels/details (Im just trying to conserve requests)
 arc::Future<Result<std::vector<ImpossibleLevel>>> ImpossibleAPI::getLevels() {
-	auto response = co_await get("/Levels");
+	auto response = co_await get("/Levels/details");
+
+	if (!response.ok()) {
+		std::string code = std::to_string(response.code());
+		co_return Err(code + ": " + response.string().unwrap());
+	}
+
+	auto _json = response.json();
+
+	if (_json.err()) {
+		co_return Err(_json.unwrapErr());
+	}
+
+	auto json = _json.unwrap();
+
+	std::vector<ImpossibleLevel> levels;
+	for (auto level : json) {
+		auto levelData = level["level"];
+
+		auto visible = levelData["visible"].asBool();
+
+		if (visible.isErr()) {
+			log::warn("skipping level because {}", visible.unwrapErr());
+			continue;
+		}
+
+		if (!visible.unwrap())
+			continue;
+
+		// lwk new way to organize results :O
+		auto _levelId = levelData["levelId"].asString();
+
+		if (_levelId.isErr()) {
+			log::warn("skipping level {} because {}",
+					  level.dump(matjson::NO_INDENTATION),
+					  _levelId.unwrapErr());
+			continue;
+		}
+
+		bool unavailable = false;
+
+		if (_levelId.unwrap().starts_with("https://")) {
+			unavailable = true;
+		}
+
+		// CREDIT https://stackoverflow.com/a/83538
+		auto levelId = _levelId.unwrap();
+		levelId.erase(remove_if(levelId.begin(), levelId.end(), isspace),
+					  levelId.end());
+
+		auto rank = levelData["rank"].asInt();
+
+		if (rank.isErr()) {
+			log::warn("skipping level because {}", rank.unwrapErr());
+			continue;
+		}
+
+		auto _creatorIds = level["creatorIds"].as<std::vector<intmax_t>>();
+		std::vector<intmax_t> creatorIds;
+		if (_creatorIds.isErr()) {
+			log::warn("couldn't find creators for {}", _creatorIds.unwrapErr());
+		} else {
+			creatorIds = _creatorIds.unwrap();
+		}
+
+		// What is this pointer magic bro seriously???? How am I just supposed
+		// to know to do this.
+		levels.push_back(
+			ImpossibleLevel{levelId, unavailable, rank.unwrap(), creatorIds});
+	}
+
+	co_return Ok(levels);
+}
+
+arc::Future<Result<std::map<intmax_t, Creator>>> ImpossibleAPI::getCreators() {
+	auto response = co_await get("/Creators");
 
 	if (!response.ok()) {
 		std::string code = std::to_string(response.code());
@@ -28,44 +106,25 @@ arc::Future<Result<std::vector<ImpossibleLevel>>> ImpossibleAPI::getLevels() {
 		co_return Err(json.unwrapErr());
 	}
 
-	std::vector<ImpossibleLevel> levels;
-	for (auto level : json.unwrap()) {
-		auto visible = level["visible"].asBool();
+	std::map<intmax_t, Creator> creators;
+	for (auto creator : json.unwrap()) {
+		auto _id = creator["id"].asInt();
+		if (_id.isErr()) {
+			continue;
+		}
+		auto id = _id.unwrap();
 
-		if (visible.isErr()) {
-			log::warn("skipping level because {}", visible.unwrapErr());
+		auto _name = creator["name"].asString();
+		if (_name.isErr()) {
 			continue;
 		}
 
-		if (!visible.unwrap())
-			continue;
+		auto name = _name.unwrap();
 
-		auto levelId = level["levelId"].asString();
-
-		if (levelId.isErr()) {
-			log::warn("skipping level {} because {}",
-					  level.dump(matjson::NO_INDENTATION), levelId.unwrapErr());
-			continue;
-		}
-
-		bool unavailable = false;
-
-		if (levelId.unwrap().starts_with("https://")) {
-			unavailable = true;
-		}
-
-		auto rank = level["rank"].asInt();
-
-		if (rank.isErr()) {
-			log::warn("skipping level because {}", rank.unwrapErr());
-			continue;
-		}
-
-		levels.push_back(
-			ImpossibleLevel{levelId.unwrap(), unavailable, rank.unwrap()});
+		creators.emplace(id, name);
 	}
 
-	co_return Ok(levels);
+	co_return Ok(creators);
 }
 
 ImpossibleAPI &ImpossibleAPI::get() {
@@ -74,13 +133,23 @@ ImpossibleAPI &ImpossibleAPI::get() {
 }
 
 arc::Future<> ImpossibleAPI::refreshCache() {
-	auto res = co_await getLevels();
-	if (res.isErr()) {
-		log::error("failed to cache levels: ", res.unwrapErr());
+	if (m_cachedCreators.empty()) {
+		auto _creators = co_await getCreators();
+		if (_creators.isErr()) {
+			log::error("failed to cache creators: ", _creators.unwrapErr());
+		} else {
+			this->m_cachedCreators = _creators.unwrap();
+			log::info("cached {} creators!", m_cachedCreators.size());
+		}
+	}
+
+	auto _levels = co_await getLevels();
+	if (_levels.isErr()) {
+		log::error("failed to cache levels: ", _levels.unwrapErr());
 		co_return;
 	}
 
-	this->m_cachedLevels = res.unwrap();
+	this->m_cachedLevels = _levels.unwrap();
 	log::info("cached {} levels!", m_cachedLevels.size());
 }
 
