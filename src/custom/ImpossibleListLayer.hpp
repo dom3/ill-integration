@@ -42,6 +42,8 @@ class ImpossibleListLayer : public CCLayer,
 	CCMenuItemSpriteExtra *m_pageBtn;
 	geode::Label *m_pageLabel;
 
+	geode::Label *m_theCountLabel;
+
 	std::vector<ImpossibleLevel> m_loadedLevels;
 
 	bool init() override;
@@ -71,4 +73,5 @@ class ImpossibleListLayer : public CCLayer,
 							int type) override;
 	void loadLevelsFailed(const char *key, int type) override;
 	void setIDPopupClosed(SetIDPopup *, int page) override;
+	void setupPageInfo(std::string, const char *) override;
 };

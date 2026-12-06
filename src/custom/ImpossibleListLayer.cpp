@@ -212,6 +212,13 @@ void ImpossibleListLayer::addMorePageShi() {
 	m_pageBtn->setAnchorPoint({0.5f, 0.5f});
 	m_pageBtn->setID("page-button"_spr);
 	myAwesomeMenuOnlyForPagesThoughNobodyElseIsWelcome->addChild(m_pageBtn);
+
+	m_theCountLabel = geode::Label::create("", "goldFont.fnt");
+	m_theCountLabel->setAnchorPoint({1, 1});
+	m_theCountLabel->setPosition({winSize.width - 7, winSize.height - 3});
+	m_theCountLabel->setScale(0.483f);
+	m_theCountLabel->setID("count-label"_spr);
+	this->addChild(m_theCountLabel);
 }
 
 void ImpossibleListLayer::load() {
@@ -262,6 +269,7 @@ void ImpossibleListLayer::load() {
 	if (auto storedLevels = glm->getStoredOnlineLevels(
 			this->createSearchObject(api.m_cachedLevels)->getKey())) {
 		loadLevelsFinished(storedLevels, "", 0);
+		setupPageInfo("", "");
 	} else {
 		glm->getOnlineLevels(this->createSearchObject(api.m_cachedLevels));
 	}
@@ -271,17 +279,18 @@ GJSearchObject *
 ImpossibleListLayer::createSearchObject(std::vector<ImpossibleLevel> levels) {
 	m_loadedLevels.clear();
 
+	auto searchObject = GJSearchObject::create(SearchType::Type19);
+
 	const size_t offset = m_page * LEVELS_PER_PAGE;
 
 	if (offset >= levels.size())
-		return nullptr;
+		return searchObject;
 
 	const size_t count =
 		std::min(static_cast<size_t>(LEVELS_PER_PAGE), levels.size() - offset);
 
 	auto levelsInPage = std::span(levels).subspan(offset, count);
 
-	auto searchObject = GJSearchObject::create(SearchType::Type19);
 	std::string searchQuery;
 	for (auto &level : levelsInPage) {
 		log::info("finding level: {}", level.levelId);
@@ -374,4 +383,13 @@ void ImpossibleListLayer::loadLevelsFailed(const char *key, int type) {
 
 void ImpossibleListLayer::setIDPopupClosed(SetIDPopup *, int page) {
 	setPage(page - 1);
+}
+
+void ImpossibleListLayer::setupPageInfo(std::string, const char *) {
+	int start = (m_page * LEVELS_PER_PAGE) + 1;
+	int end = ((m_page + 1) * LEVELS_PER_PAGE);
+	m_theCountLabel->setString(
+		fmt::format("{} to {} of {}", start, end,
+					ImpossibleAPI::get().m_cachedLevels.size())
+			.c_str());
 }

@@ -24,12 +24,14 @@ bool CreatorsPopup::init(std::string levelName,
 		// auto poop2 = label->getLineHeight() + (label->getLineHeight() * hi);
 		// label->setPosition(
 		// 	{scrollLayer->getContentWidth() / 2, (poop - poop2) + 7});
+		label->setMaxWidth(scrollLayer->getContentWidth());
 		scrollLayer->m_contentLayer->addChild(label);
 
 		// hi++;
 	}
 
 	scrollLayer->m_contentLayer->updateLayout();
+	scrollLayer->moveToTop();
 
 	m_mainLayer->addChildAtPosition(scrollLayer, geode::Anchor::Center);
 	scrollLayer->setAnchorPoint({0.5f, 1.0f});
