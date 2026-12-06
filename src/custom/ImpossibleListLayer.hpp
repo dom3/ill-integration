@@ -9,8 +9,6 @@
 #include <Geode/ui/TextInput.hpp>
 #include <Geode/utils/web.hpp>
 
-#include <raydeeux.pages_api/PageMenu.h>
-
 #include "../API.hpp"
 #include "Geode/cocos/cocoa/CCArray.h"
 
