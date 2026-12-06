@@ -31,7 +31,10 @@ CCScene *ImpossibleListLayer::scene() {
 }
 
 void ImpossibleListLayer::setPage(int newPage) {
-	m_page = std::max(0, newPage);
+	// TODO: make this feed into load actually idk imma just leave this here :)
+	int highestPage =
+		(ImpossibleAPI::get().m_cachedLevels.size() - 1) / LEVELS_PER_PAGE;
+	m_page = std::min(std::max(0, newPage), highestPage);
 	load();
 }
 
@@ -59,6 +62,7 @@ bool ImpossibleListLayer::init() {
 	addBack();
 	addRefresh();
 	addPageShi();
+	addMorePageShi();
 
 	setKeypadEnabled(true);
 	setKeyboardEnabled(true);
@@ -101,17 +105,19 @@ void ImpossibleListLayer::addCorners() {
 		CCSprite::createWithSpriteFrameName("gauntletCorner_001.png");
 	Build(bottomLeftCorner)
 		.setAnchorOpts(Anchor::BottomLeft)
-		.move(-1, -1)
+		.anchorPoint(0, 0)
 		.id("left-corner"_spr)
+		.color(2, 22, 22)
 		.parent(this);
 
 	auto bottomRightCorner =
 		CCSprite::createWithSpriteFrameName("gauntletCorner_001.png");
 	Build(bottomRightCorner)
 		.setAnchorOpts(Anchor::BottomRight)
+		.anchorPoint(1, 0)
 		.flipX(true)
-		.move(winSize.width + 1.0f, -1.0f)
 		.id("right-corner"_spr)
+		.color(2, 22, 22)
 		.parent(this);
 }
 
@@ -185,6 +191,27 @@ void ImpossibleListLayer::addPageShi() {
 		.parent(m_pageBtnMenu);
 
 	m_pageBtnMenu->updateLayout();
+}
+
+void ImpossibleListLayer::addMorePageShi() {
+	auto winSize = CCDirector::sharedDirector()->getWinSize();
+
+	auto myAwesomeMenuOnlyForPagesThoughNobodyElseIsWelcome =
+		Build<CCMenu>::create().parent(this).setAnchorOpts(
+			geode::Anchor::TopRight, {-17.625f, -39.5f});
+
+	auto sprite = Build<CCSprite>::create("GJ_button_02.png").scale(0.7f);
+	m_pageLabel = Label::create("?", "bigFont.fnt");
+	Build(m_pageLabel)
+		.scale(0.8f)
+		.move(sprite->getContentSize() / 2)
+		.parent(sprite);
+
+	m_pageBtn = CCMenuItemSpriteExtra::create(
+		sprite, this, menu_selector(ImpossibleListLayer::onPage));
+	m_pageBtn->setAnchorPoint({0.5f, 0.5f});
+	m_pageBtn->setID("page-button"_spr);
+	myAwesomeMenuOnlyForPagesThoughNobodyElseIsWelcome->addChild(m_pageBtn);
 }
 
 void ImpossibleListLayer::load() {
@@ -277,14 +304,16 @@ ImpossibleListLayer::createSearchObject(std::vector<ImpossibleLevel> levels) {
 }
 
 void ImpossibleListLayer::setLoading(bool isLoading) {
+	m_pageLabel->setString(fmt::to_string(m_page + 1).c_str());
 	m_loadingCircle->setVisible(isLoading);
 
-	m_leftBtn->setEnabled(!isLoading);
-	m_rightBtn->setEnabled(!isLoading);
+	m_leftBtn->setVisible(!isLoading);
+	m_rightBtn->setVisible(!isLoading);
 
 	if (m_list && m_list->m_listView)
 		m_list->m_listView->setVisible(!isLoading);
 	m_refreshBtn->setVisible(!isLoading);
+	m_pageBtn->setVisible(!isLoading);
 }
 
 void ImpossibleListLayer::onBack(CCObject *) { CCDirector::get()->popScene(); }
@@ -297,6 +326,16 @@ void ImpossibleListLayer::onRefresh(CCObject *) {
 void ImpossibleListLayer::onPrevPage(CCObject *) { setPage(m_page - 1); }
 
 void ImpossibleListLayer::onNextPage(CCObject *) { setPage(m_page + 1); }
+
+void ImpossibleListLayer::onPage(CCObject *) {
+	auto popup = SetIDPopup::create(
+		m_page + 1, 1,
+		(ImpossibleAPI::get().m_cachedLevels.size() + (LEVELS_PER_PAGE - 1)) /
+			LEVELS_PER_PAGE,
+		"Go to Page", "Go", true, 1, 60.0f, false, false);
+	popup->m_delegate = this;
+	popup->show();
+}
 
 void ImpossibleListLayer::loadLevelsFinished(cocos2d::CCArray *levels,
 											 const char *key, int type) {
@@ -331,4 +370,8 @@ void ImpossibleListLayer::loadLevelsFailed(const char *key, int type) {
 	auto popup = geode::createQuickPopup(
 		"Failed to load levels.", "Try refreshing the page or try again later.",
 		"OK");
+}
+
+void ImpossibleListLayer::setIDPopupClosed(SetIDPopup *, int page) {
+	setPage(page - 1);
 }

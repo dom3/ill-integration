@@ -138,14 +138,12 @@ class $modify(MyLevelCell, LevelCell) {
 	void removeDumbShit() {
 		auto highObjectIndicator =
 			m_mainLayer->getChildByID("high-object-indicator");
-		if (!highObjectIndicator)
-			return;
-		highObjectIndicator->setVisible(false);
+		if (highObjectIndicator)
+			highObjectIndicator->setVisible(false);
 
 		auto copyIndicator = m_mainLayer->getChildByID("copy-indicator");
-		if (!copyIndicator)
-			return;
-		copyIndicator->setVisible(false);
+		if (copyIndicator)
+			copyIndicator->setVisible(false);
 	}
 
 	void onCreatorName(CCObject *) {

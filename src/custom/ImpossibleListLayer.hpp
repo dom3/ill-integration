@@ -4,6 +4,8 @@
 
 #include <Geode/binding/CCMenuItemSpriteExtra.hpp>
 #include <Geode/binding/GJSearchObject.hpp>
+#include <Geode/binding/SetIDPopup.hpp>
+#include <Geode/binding/SetIDPopupDelegate.hpp>
 #include <Geode/ui/TextInput.hpp>
 #include <Geode/utils/web.hpp>
 
@@ -14,8 +16,10 @@
 
 using namespace geode::prelude;
 
-// I 🩷 hiimjasmine00 :)
-class ImpossibleListLayer : public CCLayer, LevelManagerDelegate {
+// TYSM THE GOAT hiimjasmine00 :)
+class ImpossibleListLayer : public CCLayer,
+							LevelManagerDelegate,
+							SetIDPopupDelegate {
   public:
 	static ImpossibleListLayer *create();
 	static CCScene *scene();
@@ -35,6 +39,9 @@ class ImpossibleListLayer : public CCLayer, LevelManagerDelegate {
 	CCMenuItemSpriteExtra *m_leftBtn;
 	CCMenuItemSpriteExtra *m_rightBtn;
 
+	CCMenuItemSpriteExtra *m_pageBtn;
+	geode::Label *m_pageLabel;
+
 	std::vector<ImpossibleLevel> m_loadedLevels;
 
 	bool init() override;
@@ -47,6 +54,7 @@ class ImpossibleListLayer : public CCLayer, LevelManagerDelegate {
 	void addBack();
 	void addRefresh();
 	void addPageShi();
+	void addMorePageShi();
 
 	void load();
 	GJSearchObject *createSearchObject(std::vector<ImpossibleLevel> levels);
@@ -57,8 +65,10 @@ class ImpossibleListLayer : public CCLayer, LevelManagerDelegate {
 	void onRefresh(CCObject *);
 	void onPrevPage(CCObject *);
 	void onNextPage(CCObject *);
+	void onPage(CCObject *);
 
 	void loadLevelsFinished(cocos2d::CCArray *levels, const char *key,
 							int type) override;
 	void loadLevelsFailed(const char *key, int type) override;
+	void setIDPopupClosed(SetIDPopup *, int page) override;
 };
