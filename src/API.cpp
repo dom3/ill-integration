@@ -17,6 +17,7 @@ arc::Future<web::WebResponse> ImpossibleAPI::get(std::string endpoint) {
 // https://impossiblelevels.com/api/documentation#:~:text=GET-,/api/Levels,-Get%20all%20levels
 // TODO: consult real professionals on whether or not I should not use
 // /Levels/details (Im just trying to conserve requests)
+// The most beautiful code I think I've ever written in my LIFE.
 arc::Future<Result<std::vector<ImpossibleLevel>>> ImpossibleAPI::getLevels() {
 	auto response = co_await get("/Levels/details");
 
@@ -49,6 +50,8 @@ arc::Future<Result<std::vector<ImpossibleLevel>>> ImpossibleAPI::getLevels() {
 
 		// lwk new way to organize results :O
 		auto _levelId = levelData["levelId"].asString();
+		//   ^ underscore before to represent a result idk kinda experimental in
+		//   the scene
 
 		if (_levelId.isErr()) {
 			log::warn("skipping level {} because {}",
@@ -83,10 +86,16 @@ arc::Future<Result<std::vector<ImpossibleLevel>>> ImpossibleAPI::getLevels() {
 			creatorIds = _creatorIds.unwrap();
 		}
 
-		// What is this pointer magic bro seriously???? How am I just supposed
-		// to know to do this.
-		levels.push_back(
-			ImpossibleLevel{levelId, unavailable, rank.unwrap(), creatorIds});
+		auto _tagIds = level["tagIds"].as<std::vector<intmax_t>>();
+		std::vector<intmax_t> tagIds;
+		if (_tagIds.isErr()) {
+			log::warn("couldn't find tags for {}", _tagIds.unwrapErr());
+		} else {
+			tagIds = _tagIds.unwrap();
+		}
+
+		levels.push_back(ImpossibleLevel{levelId, unavailable, rank.unwrap(),
+										 creatorIds, tagIds});
 	}
 
 	co_return Ok(levels);
@@ -142,6 +151,11 @@ arc::Future<> ImpossibleAPI::refreshCache() {
 			log::info("cached {} creators!", m_cachedCreators.size());
 		}
 	}
+
+	// _   _
+	// 0   0
+	//   v
+	// (---)
 
 	auto _levels = co_await getLevels();
 	if (_levels.isErr()) {

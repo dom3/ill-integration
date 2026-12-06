@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Generated_Tags.hpp"
 #include "Geode/utils/web.hpp"
 #include <Geode/Geode.hpp>
 #include <arc/future/Future.hpp>
@@ -16,6 +17,7 @@ struct ImpossibleLevel {
 	bool unavailable = false;
 	intmax_t rank;
 	std::vector<intmax_t> creatorIds;
+	std::vector<intmax_t> tagIds;
 };
 
 struct Creator {
@@ -43,6 +45,8 @@ class ImpossibleAPI {
 	std::map<intmax_t, Creator> m_cachedCreators;
 
 	std::map<std::string, ImpossibleLevel> m_loadedLevels;
+
+	Tags *m_tags;
 
 	arc::Future<> refreshCache();
 };

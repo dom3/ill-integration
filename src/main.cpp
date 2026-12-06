@@ -4,7 +4,8 @@
 
 using namespace geode::prelude;
 
-$on_game(Loaded) {
+$on_mod(Loaded) {
 	log::info("Hi :3");
 	async::spawn(ImpossibleAPI::get().refreshCache());
+	ImpossibleAPI::get().m_tags->init();
 }
