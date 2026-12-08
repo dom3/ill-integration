@@ -18,6 +18,9 @@ struct ImpossibleLevel {
 	intmax_t rank;
 	std::vector<intmax_t> creatorIds;
 	std::vector<intmax_t> tagIds;
+	std::map<int, Tag> tags;
+	intmax_t fps;
+	std::string versionPossible;
 };
 
 struct Creator {
@@ -46,7 +49,7 @@ class ImpossibleAPI {
 
 	std::map<std::string, ImpossibleLevel> m_loadedLevels;
 
-	Tags *m_tags;
+	Tags *m_tags = new Tags();
 
 	arc::Future<> refreshCache();
 };

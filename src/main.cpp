@@ -1,5 +1,4 @@
 #include "API.hpp"
-#include "Geode/loader/GameEvent.hpp"
 #include <Geode/Geode.hpp>
 
 using namespace geode::prelude;

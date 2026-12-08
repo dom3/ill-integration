@@ -78,6 +78,19 @@ arc::Future<Result<std::vector<ImpossibleLevel>>> ImpossibleAPI::getLevels() {
 			continue;
 		}
 
+		auto _fps = levelData["fps"].asInt();
+		if (_fps.isErr()) {
+			log::warn("couldn't find fps cuz {}", _fps.unwrapErr());
+			continue;
+		}
+
+		auto _versionPossible = levelData["versionPossible"].asString();
+		if (_versionPossible.isErr()) {
+			log::warn("couldn't find version possible cuz {}",
+					  _versionPossible);
+			continue;
+		}
+
 		auto _creatorIds = level["creatorIds"].as<std::vector<intmax_t>>();
 		std::vector<intmax_t> creatorIds;
 		if (_creatorIds.isErr()) {
@@ -87,15 +100,24 @@ arc::Future<Result<std::vector<ImpossibleLevel>>> ImpossibleAPI::getLevels() {
 		}
 
 		auto _tagIds = level["tagIds"].as<std::vector<intmax_t>>();
+		std::map<int, Tag> hi;
 		std::vector<intmax_t> tagIds;
 		if (_tagIds.isErr()) {
 			log::warn("couldn't find tags for {}", _tagIds.unwrapErr());
 		} else {
 			tagIds = _tagIds.unwrap();
+
+			for (auto tag : m_tags->tags) {
+				// why not just have vector::contains bro
+				if (std::ranges::contains(tagIds, tag.first)) {
+					hi.emplace(tag.first, tag.second);
+				}
+			}
 		}
 
 		levels.push_back(ImpossibleLevel{levelId, unavailable, rank.unwrap(),
-										 creatorIds, tagIds});
+										 creatorIds, tagIds, hi, _fps.unwrap(),
+										 _versionPossible.unwrap()});
 	}
 
 	co_return Ok(levels);

@@ -3,6 +3,7 @@
 
 #include "../API.hpp"
 #include "../custom/CreatorsPopup.hpp"
+#include "Geode/cocos/label_nodes/CCLabelBMFont.h"
 
 using namespace geode::prelude;
 
@@ -38,6 +39,8 @@ class $modify(MyLevelCell, LevelCell) {
 		loadRank(impossibleLevel);
 		loadCreator(impossibleLevel);
 		removeDumbShit();
+		addFps(impossibleLevel);
+		addVersion(impossibleLevel);
 	}
 
 	void loadRank(ImpossibleLevel impossibleLevel) {
@@ -144,6 +147,83 @@ class $modify(MyLevelCell, LevelCell) {
 		auto copyIndicator = m_mainLayer->getChildByID("copy-indicator");
 		if (copyIndicator)
 			copyIndicator->setVisible(false);
+
+		auto downloadsIcon = m_mainLayer->getChildByID("downloads-icon");
+		if (downloadsIcon)
+			downloadsIcon->setVisible(false);
+
+		auto downloadsLabel = m_mainLayer->getChildByID("downloads-label");
+		if (downloadsLabel)
+			downloadsLabel->setVisible(false);
+
+		auto likesIcon = m_mainLayer->getChildByID("likes-icon");
+		if (likesIcon)
+			likesIcon->setVisible(false);
+
+		auto likesLabel = m_mainLayer->getChildByID("likes-label");
+		if (likesLabel)
+			likesLabel->setVisible(false);
+	}
+
+	// WHY is this shit not a menu
+	void addFps(ImpossibleLevel level) {
+		auto likesLabel = static_cast<CCLabelBMFont *>(
+			this->m_mainLayer->getChildByID("length-label"));
+		if (!likesLabel)
+			return;
+		auto endOfLikesLabel =
+			likesLabel->getPositionX() + likesLabel->getScaledContentWidth();
+
+		auto fpsIcon =
+			CCSprite::createWithSpriteFrameName("GJ_sSettingsIcon_001.png");
+		fpsIcon->setPosition({endOfLikesLabel + 25, 14});
+		fpsIcon->setID("fps-icon"_spr);
+		this->m_mainLayer->addChild(fpsIcon);
+
+		//                                     2 = 2.2
+		// TODO: maybe make generated enum for everything instead of hardcoding
+		bool is22 = level.tags.contains(2);
+
+		auto fpsLabel = geode::Label::create(fmt::to_string(level.fps) +
+												 (is22 ? " TPS" : " FPS"),
+											 "bigFont.fnt");
+		fpsLabel->setAnchorPoint({0, 0.5f});
+		fpsLabel->setAlignment(Label::Alignment::Left);
+		fpsLabel->setScale(0.4f);
+		fpsLabel->setPosition(
+			{fpsIcon->getPositionX() + 10, fpsIcon->getPositionY()});
+		fpsLabel->setID("fps-label"_spr);
+		this->m_mainLayer->addChild(fpsLabel);
+	}
+
+	void addVersion(ImpossibleLevel level) {
+		auto fpsLabel = static_cast<CCLabelBMFont *>(
+			this->m_mainLayer->getChildByID("fps-label"_spr));
+		if (!fpsLabel)
+			return;
+		auto endOfFpsLabel =
+			fpsLabel->getPositionX() + fpsLabel->getScaledContentWidth();
+
+		auto versionIcon =
+			CCSprite::createWithSpriteFrameName("GJ_hammerIcon_001.png");
+		versionIcon->setScale(0.8f);
+		versionIcon->setPosition({endOfFpsLabel + 25, 14});
+		versionIcon->setID("version-icon"_spr);
+		this->m_mainLayer->addChild(versionIcon);
+
+		//                                     2 = 2.2
+		// TODO: maybe make generated enum for everything instead of hardcoding
+		bool is22 = level.tags.contains(2);
+
+		auto versionLabel =
+			geode::Label::create(level.versionPossible, "bigFont.fnt");
+		versionLabel->setAnchorPoint({0, 0.5f});
+		versionLabel->setAlignment(Label::Alignment::Left);
+		versionLabel->setLimitLabelSize({156.5f, 32.5f}, 0.4f, 0.2f);
+		versionLabel->setPosition(
+			{versionIcon->getPositionX() + 10, versionIcon->getPositionY()});
+		versionLabel->setID("version-label"_spr);
+		this->m_mainLayer->addChild(versionLabel);
 	}
 
 	void onCreatorName(CCObject *) {
