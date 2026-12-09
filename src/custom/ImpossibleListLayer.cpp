@@ -35,6 +35,11 @@ void ImpossibleListLayer::setPage(int newPage) {
 	int highestPage =
 		(ImpossibleAPI::get().m_cachedLevels.size() - 1) / LEVELS_PER_PAGE;
 	m_page = std::min(std::max(0, newPage), highestPage);
+
+	// a little hacky but I don't want to have to decipher what I wrote above
+	// like a few days ago
+	if (m_page < 0)
+		m_page = 0;
 	load();
 }
 
@@ -102,22 +107,20 @@ void ImpossibleListLayer::addCorners() {
 	auto winSize = CCDirector::sharedDirector()->getWinSize();
 
 	auto bottomLeftCorner =
-		CCSprite::createWithSpriteFrameName("gauntletCorner_001.png");
+		CCSprite::createWithSpriteFrameName("GJ_sideArt_001.png");
 	Build(bottomLeftCorner)
 		.setAnchorOpts(Anchor::BottomLeft)
 		.anchorPoint(0, 0)
 		.id("left-corner"_spr)
-		.color(2, 22, 22)
 		.parent(this);
 
 	auto bottomRightCorner =
-		CCSprite::createWithSpriteFrameName("gauntletCorner_001.png");
+		CCSprite::createWithSpriteFrameName("GJ_sideArt_001.png");
 	Build(bottomRightCorner)
 		.setAnchorOpts(Anchor::BottomRight)
 		.anchorPoint(1, 0)
 		.flipX(true)
 		.id("right-corner"_spr)
-		.color(2, 22, 22)
 		.parent(this);
 }
 

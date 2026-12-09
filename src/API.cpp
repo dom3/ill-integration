@@ -66,6 +66,10 @@ arc::Future<Result<std::vector<ImpossibleLevel>>> ImpossibleAPI::getLevels() {
 			unavailable = true;
 		}
 
+		if (_levelId.unwrap() == "N/A") {
+			unavailable = true;
+		}
+
 		// CREDIT https://stackoverflow.com/a/83538
 		auto levelId = _levelId.unwrap();
 		levelId.erase(remove_if(levelId.begin(), levelId.end(), isspace),
