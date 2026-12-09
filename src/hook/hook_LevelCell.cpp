@@ -219,7 +219,7 @@ class $modify(MyLevelCell, LevelCell) {
 			geode::Label::create(level.versionPossible, "bigFont.fnt");
 		versionLabel->setAnchorPoint({0, 0.5f});
 		versionLabel->setAlignment(Label::Alignment::Left);
-		versionLabel->setLimitLabelSize({156.5f, 32.5f}, 0.4f, 0.2f);
+		versionLabel->setLimitLabelWidth(62.6f, 0.4f, 0.2f);
 		versionLabel->setPosition(
 			{versionIcon->getPositionX() + 10, versionIcon->getPositionY()});
 		versionLabel->setID("version-label"_spr);
